@@ -1,0 +1,25 @@
+-- Copyright 2026 The cookie-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.cookie.crate.given use valid_name-given, payload-given, separator-given
+from Rattle.cookie.specs use token, octet, name, every, sep
+from RattleGenerated.Prelude use length, ◌+◌, ◌≡◌
+
+abbrev pub valid_name {𝓁} : valid_name-given {𝓁, _}
+valid_name = record {
+  loop-b = λ now. name now.name.now ≡ every token now.b-iterator;
+}
+
+abbrev pub payload {𝓁} : payload-given {𝓁, _}
+payload = record {
+  loop-b = λ now. every octet now.body.now ≡ every octet now.b-iterator;
+}
+
+abbrev pub separator {𝓁} : separator-given {𝓁, _}
+separator = record {
+  loop-b = λ now. (now.i + sep now.b-iterator ≡ sep now.input.now) ×
+      (now.i + length now.b-iterator ≡ length now.input.now);
+}

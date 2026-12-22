@@ -1,0 +1,68 @@
+-- Copyright 2026 The cookie-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+pub mod Laws
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, drop, eqb, false, leb, length, ltb, take, true,
+    ℕ, ◌&&◌, ◌++◌, ◌-◌, ◌||◌, ◌∷◌
+
+abbrev pub Bytes : Type 0
+Bytes = List ℕ
+
+abbrev pub span : ℕ → ℕ → ℕ → Bool
+span lo hi x = leb lo x && leb x hi
+
+-- ASCII token characters, RFC 2616 section 2.2.
+abbrev pub token : ℕ → Bool
+token x = eqb x 33 || span 35 39 x || span 42 43 x || span 45 46 x || span 48 57 x ||
+    span 65 90 x || span 94 122 x || eqb x 124 || eqb x 126
+
+-- The five cookie-octet ranges, RFC 6265 section 4.1.1.
+abbrev pub octet : ℕ → Bool
+octet x = eqb x 33 || span 35 43 x || span 45 58 x || span 60 91 x || span 93 126 x
+
+abbrev pub every : (ℕ → Bool) → Bytes → Bool
+every f [] = true
+every f (x ∷ xs) = f x && every f xs
+
+abbrev pub name : Bytes → Bool
+name xs = ltb 0 (length xs) && every token xs
+
+abbrev pub checked : Bytes → Option Bytes
+checked xs = cond (every octet xs) (Some xs) None
+
+abbrev pub closing : Bytes → Bool
+closing [] = false
+closing (x ∷ xs) = eqb x 34
+
+abbrev pub quoted : Bytes → Option Bytes
+quoted xs = let k = length xs - 1 in cond (closing (drop k xs)) (checked (take k xs)) None
+
+abbrev pub trim : Bytes → Option Bytes
+trim [] = Some []
+trim (x ∷ xs) = cond (eqb x 34) (quoted xs) (checked (x ∷ xs))
+
+abbrev pub present : Option Bytes → Bool
+present None = false
+present (Some _) = true
+
+abbrev pub valid : Bytes → Bytes → Bool
+valid n v = name n && present (trim v)
+
+abbrev pub wire : Bytes → Bytes → Bytes
+wire n v = n ++ (61 ∷ v)
+
+abbrev pub encode : Bytes → Bytes → Option Bytes
+encode n v = cond (valid n v) (Some (wire n v)) None
+
+abbrev pub sep : Bytes → ℕ
+sep [] = 0
+sep (x ∷ xs) = cond (eqb x 61) 0 (suc (sep xs))
+
+abbrev pub parse : Bytes → Option (Bytes × Bytes)
+parse xs =
+    let k = sep xs in
+    let n = take k xs in
+    let v = drop 1 (drop k xs) in
+    cond (ltb k (length xs) && valid n v) (Some (n, v)) None

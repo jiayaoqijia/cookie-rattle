@@ -1,0 +1,25 @@
+-- Copyright 2026 The cookie-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+from Rattle.cookie.specs use Bytes, every, token, wire, valid, sep, parse, encode, quoted, checked
+from RattleGenerated.Prelude use
+    None, Some, [], drop, length, take, true, ℕ, ◌++◌, ◌∷◌, ◌≡◌, ◌<◌
+from native.List use take_left, drop_left, length-append
+
+pub outer : (xs : Bytes) → quoted (xs ++ [ 34 ]) ≡ checked xs
+outer xs = grind (take_left xs [ 34 ], drop_left xs [ 34 ], length-append)
+
+pub before : (n v : Bytes) → every token n ≡ true → sep (wire n v) ≡ length n
+before [] v ok = grind
+before (x ∷ xs) v ok = grind (before xs v)
+
+pub readback : (n v : Bytes) → valid n v ≡ true → parse (wire n v) ≡ Some (n, v)
+readback n v ok = grind (before n v, take_left n (61 ∷ v), drop_left n (61 ∷ v), length-append)
+
+pub parts : (xs : Bytes) → sep xs < length xs →
+    wire (take (sep xs) xs) (drop 1 (drop (sep xs) xs)) ≡ xs
+parts [] lt = grind
+parts (x ∷ xs) lt = grind (parts xs)
+
+pub rewrite : (xs n v : Bytes) → parse xs ≡ Some (n, v) → encode n v ≡ Some xs
+rewrite xs n v ok = grind (parts xs)

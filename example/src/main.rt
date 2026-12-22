@@ -1,0 +1,30 @@
+// Copyright 2026 The cookie-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+#![targets("x86_64-linux")]
+
+use cookie::{parse, serialize, value_trimmed};
+ghost { from Rattle.cookie.specs use valid };
+
+/// A successful writer preserves both input slices through a parse.
+#[total]
+pub fn roundtrip(name: &[u8], value: &[u8]) -> Option<(Vec<u8>, Vec<u8>)>
+    ensures { result ≡ cond (valid name.now value.now) (Some (name.now, value.now)) None }
+{
+    let wire = serialize(name, value)?;
+    let (n, v) = parse(&wire)?;
+    Some((n.to_vec(), v.to_vec()))
+}
+
+#[unconfined]
+fn main() {
+    let wire = b"theme=\"blue=2\"";
+    let (name, raw) = parse(wire).unwrap();
+    assert!(name == b"theme" && raw == b"\"blue=2\"");
+    assert!(value_trimmed(raw).unwrap() == b"blue=2");
+    assert!(serialize(name, raw).unwrap().as_slice() == wire);
+    assert!(parse(b"theme=blue; Path=/").is_none());
+    let (_, v) = roundtrip(name, raw).unwrap();
+    assert!(v.as_slice() == raw);
+    println!("read theme with quoted value blue=2");
+}

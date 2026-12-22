@@ -1,0 +1,101 @@
+// Copyright 2026 The cookie-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+
+//! A single strict RFC 6265 cookie-pair, retaining the original quoting.
+#![targets("x86_64-linux")]
+#![total]
+
+#[inline]
+fn token(b: u8) -> bool
+    ensures { result ≡ specs.token b }
+{
+    b == 33 || (35 <= b && b <= 39) || (42 <= b && b <= 43) || (45 <= b && b <= 46)
+        || (48 <= b && b <= 57) || (65 <= b && b <= 90) || (94 <= b && b <= 122)
+        || b == 124 || b == 126
+}
+
+pub fn valid_name(name: &[u8]) -> bool
+    ensures { result ≡ specs.name name.now }
+{
+    if name.is_empty() { return false; }
+    for &b in name {
+        if !token(b) { return false; }
+    }
+    true
+}
+
+#[inline]
+fn octet(b: u8) -> bool
+    ensures { result ≡ specs.octet b }
+{
+    b == 33 || (35 <= b && b <= 43) || (45 <= b && b <= 58)
+        || (60 <= b && b <= 91) || (93 <= b && b <= 126)
+}
+
+fn payload(body: &[u8]) -> bool
+    ensures { result ≡ specs.every specs.octet body.now }
+{
+    for &b in body {
+        if !octet(b) { return false; }
+    }
+    true
+}
+
+/// Validate a raw cookie value and remove one surrounding pair of quotes.
+pub fn value_trimmed(value: &[u8]) -> Option<&[u8]>
+    ensures {
+        elim result [
+          | Some text ↦ specs.trim value.now ≡ Some text.now
+          | None ↦ specs.trim value.now ≡ None
+        ]
+    }
+{
+    let Some((&first, rest)) = value.split_first() else { return Some(value); };
+    if first == 34 {
+        let (&last, inner) = rest.split_last()?;
+        if last != 34 || !payload(inner) { return None; }
+        return Some(inner);
+    }
+    if !payload(value) { return None; }
+    Some(value)
+}
+
+fn separator(input: &[u8]) -> usize
+    ensures { result ≡ specs.sep input.now }
+    ensures bound { result ≤ length input.now }
+{
+    let mut i = 0;
+    for &b in input {
+        if b == 61 { return i; }
+        i += 1;
+    }
+    i
+}
+
+/// Validate a complete pair and borrow the name and raw value.
+pub fn parse(input: &[u8]) -> Option<(&[u8], &[u8])>
+    ensures {
+        elim result [
+          | Some pair ↦ specs.parse input.now ≡ Some (pair.0.now, pair.1.now)
+          | None ↦ specs.parse input.now ≡ None
+        ]
+    }
+{
+    let (name, rest) = input.split_at(separator(input));
+    let (_, value) = rest.split_first()?;
+    if !valid_name(name) { return None; }
+    value_trimmed(value)?;
+    Some((name, value))
+}
+
+/// Validate both fields before allocating output.
+pub fn serialize(name: &[u8], value: &[u8]) -> Option<Vec<u8>>
+    ensures { result ≡ specs.encode name.now value.now }
+{
+    if !valid_name(name) { return None; }
+    value_trimmed(value)?;
+    let mut out = name.to_vec();
+    out.push(61);
+    out.extend_from_bytes(value);
+    Some(out)
+}

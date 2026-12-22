@@ -1,0 +1,15 @@
+-- Copyright 2026 The cookie-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.core.specs.Lemmas.Auto use auto
+from native.List use take_left, drop_left, length-append
+from std.List use append_assoc
+from Rattle.cookie.specs.Laws use outer
+from Rattle.cookie.crate.needs use value_trimmed-returns-then-first-eq34-goal
+pub ruleset default_tactic = (auto, take_left, drop_left, length-append, append_assoc)
+
+pub value_trimmed-returns-then-first-eq34 {𝓁} : value_trimmed-returns-then-first-eq34-goal {𝓁}
+value_trimmed-returns-then-first-eq34 known = grind_qf (outer known.in_ok-last.field-0.1.now)

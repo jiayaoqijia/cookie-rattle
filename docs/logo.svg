@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>A cookie with a bite and a check mark</title>
+  <rect width="128" height="128" rx="28" fill="#16213a"/>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M25 28H15V98H25M103 28H113V98H103" stroke="#4f6fa8" stroke-width="5"/>
+    <path d="M67 28A36 36 0 1 0 99 62Q83 63 84 47Q66 46 67 28Z" stroke="#7fa7ff" stroke-width="5"/>
+    <path d="M44 57h1M59 47h1M68 66h1M51 80h1M86 27h1M99 40h1" stroke="#7fa7ff" stroke-width="8"/>
+    <path d="M68 89L80 101L102 74" stroke="#16213a" stroke-width="15"/>
+    <path d="M68 89L80 101L102 74" stroke="#5fe3a1" stroke-width="7"/>
+  </g>
+</svg>
